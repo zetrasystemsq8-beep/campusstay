@@ -7,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/error_views.dart';
 import '../../core/widgets/state_views.dart';
+import '../../data/app_status.dart';
 import '../../data/repository.dart';
 
 /// Updates and announcements. Changes apply to every phone the next time it opens the app (or comes back
@@ -189,7 +190,8 @@ class _AppControlScreenState extends State<AppControlScreen> {
                 ]),
               ),
               const SizedBox(height: 8),
-              TextField(controller: _url, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Update link', hintText: 'https://…', helperText: 'Where people get the new version (Play Store or a download link)', helperMaxLines: 2)),
+              TextField(controller: _url, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Update link', hintText: 'https://…', helperText: 'Where people get the new version. {abi} becomes arm64 or arm32 on each phone.', helperMaxLines: 3)),
+              Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => setState(() => _url.text = kGithubReleaseLink), child: const Text('Use the GitHub release link'))),
               const SizedBox(height: 12),
               TextField(controller: _notes, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: "What's new (optional)")),
               PrimaryButton(label: 'Save update settings', loading: _busy, onPressed: _saveUpdates),

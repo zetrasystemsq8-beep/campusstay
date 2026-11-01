@@ -44,6 +44,8 @@ Signing: run `bash tool/make_keystore.sh` once in Termux, from the repo folder. 
 
 App control: before anyone gets in, the app asks Supabase (`cs_app_status`) whether this build must update, may update, or whether there is an announcement or emergency pause. Settings live in one row of `cs_app_config`, editable in the admin app (App updates and messages) or in the Supabase SQL editor. Builds are numbered by the GitHub run number, passed to the app as BUILD_NUMBER. If Supabase cannot be reached, people are let in unless the phone already knows its build is below the minimum. Run `0012_app_control.sql`.
 
+Publishing a release: `gh workflow run "Build Android APK" -f publish=true -f notes="What's new"` builds, signs and publishes a GitHub Release (tag `build-N`) with `campusstay-arm64.apk`, `campusstay-arm32.apk` and `SHA256SUMS.txt`. Ordinary pushes publish nothing, and a debug-signed build is never published. The stable update link is `https://github.com/zetrasystemsq8-beep/campusstay/releases/latest/download/campusstay-{abi}.apk` ({abi} is filled in per phone). Public repositories only: a private repo's release files need a login.
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page

@@ -2,6 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:campusstay/data/app_status.dart';
 
 void main() {
+  test('the update link picks the right file for the phone', () {
+    final url = resolveUpdateUrl(kGithubReleaseLink);
+    expect(url.contains('{abi}'), false);
+    expect(url.endsWith('campusstay-arm64.apk') || url.endsWith('campusstay-arm32.apk'), true);
+    expect(resolveUpdateUrl('https://example.com/app.apk'), 'https://example.com/app.apk');
+  });
+
   test('status from Supabase is read correctly', () {
     final s = AppStatus.fromJson({
       'update': 'required',

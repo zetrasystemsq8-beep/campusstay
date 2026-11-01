@@ -83,7 +83,7 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
     if (url == null || url.isEmpty) return;
     setState(() => _linkError = null);
     try {
-      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      final ok = await launchUrl(Uri.parse(resolveUpdateUrl(url)), mode: LaunchMode.externalApplication);
       if (!ok && mounted) setState(() => _linkError = 'No app on this phone could open the update link.');
     } catch (e) {
       if (mounted) setState(() => _linkError = describe(e).message);

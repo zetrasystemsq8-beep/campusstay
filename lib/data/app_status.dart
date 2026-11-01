@@ -1,8 +1,19 @@
+import 'dart:ffi' show Abi;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/config.dart';
 import '../core/errors.dart';
+
+/// The update link can contain {abi}; each phone swaps in arm64 or arm32 so it gets the right file.
+String resolveUpdateUrl(String url) {
+  final abi = Abi.current();
+  return url.replaceAll('{abi}', abi == Abi.androidArm ? 'arm32' : 'arm64');
+}
+
+/// The public release link for this project. {abi} is filled in on each phone.
+const kGithubReleaseLink = 'https://github.com/zetrasystemsq8-beep/campusstay/releases/latest/download/campusstay-{abi}.apk';
 
 class AppMessage {
   final int id;

@@ -3,6 +3,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish this build as a public release (signed builds only)"
+        type: boolean
+        default: false
+      notes:
+        description: "What's new (shown on the release page)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -117,3 +129,29 @@ jobs:
         with:
           name: campusstay-play-bundle
           path: build/app/outputs/bundle/release/app-release.aab
+      - name: Publish public release
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "Refusing to publish: this build is signed with the debug key. Run tool/make_keystore.sh first."
+            exit 1
+          fi
+          mkdir release
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release/campusstay-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release/campusstay-arm32.apk
+          (cd release && sha256sum *.apk > SHA256SUMS.txt)
+          gh release create "build-$GITHUB_RUN_NUMBER" release/* \
+            --title "CampusStay build $GITHUB_RUN_NUMBER" \
+            --notes "${NOTES:-CampusStay build $GITHUB_RUN_NUMBER}" \
+            --latest
+          {
+            echo "### Published"
+            echo "Build $GITHUB_RUN_NUMBER is live at:"
+            echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/build-$GITHUB_RUN_NUMBER"
+            echo
+            echo "Update link for the app: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/campusstay-{abi}.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
