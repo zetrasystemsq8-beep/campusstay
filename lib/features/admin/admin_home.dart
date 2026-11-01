@@ -5,6 +5,7 @@ import '../../data/admin_models.dart';
 import '../../data/repository.dart';
 import '../profile/profile_screen.dart';
 import 'admin_analytics.dart';
+import 'admin_app_control.dart';
 import 'admin_extra.dart';
 import 'admin_schools.dart';
 import 'admin_reports.dart';
@@ -143,6 +144,17 @@ class _OverviewState extends State<_Overview> {
                   subtitle: const Text('Listings, people and reports at a glance'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AnalyticsScreen())),
+                ),
+              ),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CS.rMd), side: const BorderSide(color: CS.line)),
+                child: ListTile(
+                  leading: const Icon(Icons.system_update_alt, color: CS.blue),
+                  title: const Text('App updates and messages', style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Force an update, or tell everyone something'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppControlScreen())),
                 ),
               ),
             ]),

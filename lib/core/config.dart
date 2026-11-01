@@ -17,6 +17,9 @@ class AppConfig {
   static const mapTileUrl = String.fromEnvironment('MAP_TILE_URL', defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
   static const mapAttribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© OpenStreetMap contributors');
 
+  /// The CI run number, so the app and Supabase agree which build this is. 0 means "unknown" (a local build).
+  static const buildNumber = int.fromEnvironment('BUILD_NUMBER');
+
   /// Development mode: no Supabase configured, sample data only.
   static bool get devMode => supabaseUrl.isEmpty || supabaseAnonKey.isEmpty;
 }

@@ -21,6 +21,8 @@ abstract class AdminRepository {
   Future<void> deleteReview(String id, String note);
   Future<Map<String, List<(String, int)>>> breakdown();
   Future<void> saveSchool(String? id, String name, String shortName, String city, String state, String kind);
+  Future<Map<String, dynamic>> appConfig();
+  Future<void> setAppConfig(Map<String, dynamic> changes);
 }
 
 /// Development mode has no admin account, so everything is empty.
@@ -55,6 +57,10 @@ class SampleAdminRepository implements AdminRepository {
   Future<Map<String, List<(String, int)>>> breakdown() async => {};
   @override
   Future<void> saveSchool(String? id, String name, String shortName, String city, String state, String kind) async {}
+  @override
+  Future<Map<String, dynamic>> appConfig() async => {};
+  @override
+  Future<void> setAppConfig(Map<String, dynamic> changes) async {}
 }
 
 class SupabaseAdminRepository implements AdminRepository {
@@ -181,5 +187,13 @@ class SupabaseAdminRepository implements AdminRepository {
     } else {
       await _c.from('cs_universities').update(row).eq('id', id);
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> appConfig() async => Map<String, dynamic>.from(await _c.from('cs_app_config').select().eq('id', 'main').single());
+
+  @override
+  Future<void> setAppConfig(Map<String, dynamic> changes) async {
+    await _c.rpc('cs_admin_set_app_config', params: {'p_config': changes});
   }
 }

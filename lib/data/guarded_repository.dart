@@ -180,4 +180,8 @@ class GuardedAdminRepository implements AdminRepository {
   @override
   Future<void> saveSchool(String? id, String name, String shortName, String city, String state, String kind) =>
       Net.run(() => _r.saveSchool(id, name, shortName, city, state, kind));
+  @override
+  Future<Map<String, dynamic>> appConfig() => Net.run(() => _r.appConfig());
+  @override
+  Future<void> setAppConfig(Map<String, dynamic> changes) => Net.run(() => _r.setAppConfig(changes));
 }

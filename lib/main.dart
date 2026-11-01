@@ -7,6 +7,7 @@ import 'core/errors.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/tokens.dart';
 import 'features/splash/splash_screen.dart';
+import 'features/status/app_status_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,6 +56,7 @@ class CampusStayApp extends StatelessWidget {
         title: 'CampusStay',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        builder: (context, child) => AppStatusGate(child: child ?? const SizedBox.shrink()),
         home: const SplashScreen(),
       );
 }

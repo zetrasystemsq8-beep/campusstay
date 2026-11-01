@@ -42,6 +42,8 @@ Quality update (10 items): forgot password inside the app with a code (edit the 
 
 Signing: run `bash tool/make_keystore.sh` once in Termux, from the repo folder. It creates your upload key, stores it in GitHub secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`), and saves a copy in `~/campusstay-keys`. Back that folder up somewhere safe: GitHub can use the key but can never give it back. Every build then signs the APK and an app bundle (`.aab`, which is what the Play Store takes) with it, numbers each build automatically, and fails if a release key is set but the debug key was used. With no key set, builds still work but are debug-signed and a warning is shown. When you publish, turn on Play App Signing so Google holds the real signing key and yours is only an upload key that can be reset if lost. The app id is `com.campusstay.campusstay` and cannot be changed after publishing.
 
+App control: before anyone gets in, the app asks Supabase (`cs_app_status`) whether this build must update, may update, or whether there is an announcement or emergency pause. Settings live in one row of `cs_app_config`, editable in the admin app (App updates and messages) or in the Supabase SQL editor. Builds are numbered by the GitHub run number, passed to the app as BUILD_NUMBER. If Supabase cannot be reached, people are let in unless the phone already knows its build is below the minimum. Run `0012_app_control.sql`.
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page
