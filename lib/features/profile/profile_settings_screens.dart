@@ -9,9 +9,11 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/error_views.dart';
 import '../../core/widgets/logo.dart';
 import '../../core/widgets/state_views.dart';
+import '../../data/auth_service.dart';
 import '../../data/location_models.dart';
 import '../../data/profile_models.dart';
 import '../legal/legal_screens.dart';
+import '../splash/splash_screen.dart';
 import '../../data/repository.dart';
 
 Future<void> _openLink(BuildContext context, Uri uri) async {
@@ -320,6 +322,43 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     }
   }
 
+  Future<void> _deleteAccount() async {
+    final c = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: const Text('Delete your account?'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('This cannot be undone. We will remove your login, your listings and photos, your ID documents, your messages, saved places, reviews and viewing requests.'),
+            const SizedBox(height: 12),
+            const Text('Type DELETE to confirm.', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            TextField(controller: c, autocorrect: false, textCapitalization: TextCapitalization.characters, onChanged: (_) => set(() {}), decoration: const InputDecoration(hintText: 'DELETE')),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep my account')),
+            FilledButton(style: FilledButton.styleFrom(backgroundColor: CS.danger), onPressed: c.text.trim() == 'DELETE' ? () => Navigator.pop(ctx, true) : null, child: const Text('Delete everything')),
+          ],
+        ),
+      ),
+    );
+    c.dispose();
+    if (go != true || !mounted) return;
+    showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator())));
+    try {
+      await Services.profile.deleteAccount();
+      await AuthService.signOutLocal();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const SplashScreen()), (r) => false);
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop(); // the progress dialog
+      // The server refuses admins and suspended accounts; say so plainly instead of a vague "off limits".
+      showError(context, classify(e).kind == AppErrorKind.forbidden ? const AppException(AppErrorKind.invalid, detail: 'Admin accounts cannot be deleted from the app. Ask the owner to change your role first.') : e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Privacy & Security')),
@@ -355,6 +394,16 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               ]);
             },
           ),
+          const _H('Delete your account'),
+          const Text('Removes your login and everything you added. This cannot be undone.', style: TextStyle(color: CS.muted)),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: CS.danger, side: const BorderSide(color: CS.danger), minimumSize: const Size.fromHeight(50)),
+            onPressed: _deleteAccount,
+            icon: const Icon(Icons.delete_forever_outlined),
+            label: const Text('Delete my account'),
+          ),
+          const SizedBox(height: 24),
         ]),
       );
 }

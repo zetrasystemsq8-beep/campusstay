@@ -12,6 +12,7 @@ abstract class ProfileRepository {
   Future<void> markAllRead();
   Future<List<BlockedPerson>> blocked();
   Future<void> unblock(String id);
+  Future<void> deleteAccount();
 }
 
 /// Development mode: in memory only.
@@ -45,6 +46,8 @@ class SampleProfileRepository implements ProfileRepository {
   Future<List<BlockedPerson>> blocked() async => [];
   @override
   Future<void> unblock(String id) async {}
+  @override
+  Future<void> deleteAccount() async => throw const AppException(AppErrorKind.invalid, detail: 'There is no real account in development mode.');
 }
 
 class SupabaseProfileRepository implements ProfileRepository {
@@ -113,6 +116,30 @@ class SupabaseProfileRepository implements ProfileRepository {
   Future<void> unblock(String id) async {
     await _c.from('cs_blocks').delete().eq('blocker_id', _user.id).eq('blocked_id', id);
   }
+
+  /// Files first (a database delete would leave photos and ID documents behind in storage), then the login.
+  /// If any file cannot be removed this stops with an error, so nothing is half-deleted and it can be retried.
+  @override
+  Future<void> deleteAccount() async {
+    final uid = _user.id;
+    for (final bucket in const ['cs-property-photos', 'cs-verification-docs']) {
+      final store = _c.storage.from(bucket);
+      const all = SearchOptions(limit: 1000);
+      final paths = <String>[];
+      for (final entry in await store.list(path: uid, searchOptions: all)) {
+        if (entry.metadata == null) {
+          // a folder: one per listing
+          for (final f in await store.list(path: '$uid/${entry.name}', searchOptions: all)) {
+            if (f.metadata != null) paths.add('$uid/${entry.name}/${f.name}');
+          }
+        } else {
+          paths.add('$uid/${entry.name}');
+        }
+      }
+      if (paths.isNotEmpty) await store.remove(paths);
+    }
+    await _c.rpc('cs_delete_my_account');
+  }
 }
 
 class GuardedProfileRepository implements ProfileRepository {
@@ -135,4 +162,6 @@ class GuardedProfileRepository implements ProfileRepository {
   Future<List<BlockedPerson>> blocked() => Net.run(() => _r.blocked());
   @override
   Future<void> unblock(String id) => Net.run(() => _r.unblock(id));
+  @override
+  Future<void> deleteAccount() => Net.run(() => _r.deleteAccount(), timeout: Net.upload);
 }

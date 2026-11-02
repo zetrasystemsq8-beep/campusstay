@@ -54,6 +54,13 @@ class AuthService {
         await c.auth.signOut();
       });
 
+  /// After the account is deleted the server session no longer exists, so only clear this phone.
+  static Future<void> signOutLocal() async {
+    _demoSignedIn = false;
+    await PropertyCache.clear();
+    if (!AppConfig.devMode) await Net.run(() => Supabase.instance.client.auth.signOut(scope: SignOutScope.local));
+  }
+
   static Future<void> signOut() async {
     _demoSignedIn = false;
     await PropertyCache.clear();

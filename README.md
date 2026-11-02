@@ -46,6 +46,8 @@ App control: before anyone gets in, the app asks Supabase (`cs_app_status`) whet
 
 Publishing a release: `gh workflow run "Build Android APK" -f publish=true -f notes="What's new"` builds, signs and publishes a GitHub Release (tag `build-N`) with `campusstay-arm64.apk`, `campusstay-arm32.apk` and `SHA256SUMS.txt`. Ordinary pushes publish nothing, and a debug-signed build is never published. The stable update link is `https://github.com/zetrasystemsq8-beep/campusstay/releases/latest/download/campusstay-{abi}.apk` ({abi} is filled in per phone). Public repositories only: a private repo's release files need a login.
 
+Delete account: Privacy & Security, then Delete my account (type DELETE). The app first removes the person's listing photos and ID documents from storage, then calls `cs_delete_my_account()`, which removes the login and, by cascade, everything they own. Admins and suspended accounts cannot use it. The login system is shared with other apps in the same Supabase project, so a deleted account loses its login in all of them. Run `0013_delete_account.sql`. A pre-launch clean-up script that clears all listings and test data while keeping accounts is in `supabase/tools/wipe_campusstay_data.sql` (never run automatically).
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page

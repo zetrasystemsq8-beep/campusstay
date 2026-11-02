@@ -3,6 +3,10 @@ import 'package:campusstay/data/profile_models.dart';
 import 'package:campusstay/data/profile_repository.dart';
 
 void main() {
+  test('deleting an account needs a real account (sample mode says so, never pretends)', () async {
+    expect(() => SampleProfileRepository().deleteAccount(), throwsA(isA<Exception>()));
+  });
+
   test('phone validation matches the database rule', () {
     expect(isValidPhone('08012345678'), true);
     expect(isValidPhone('+234 801 234 5678'), true);
