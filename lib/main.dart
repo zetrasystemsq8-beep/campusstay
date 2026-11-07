@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/app_keys.dart';
 import 'core/config.dart';
 import 'core/errors.dart';
 import 'core/theme/theme.dart';
@@ -56,6 +57,8 @@ class CampusStayApp extends StatelessWidget {
         title: 'CampusStay',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
+        navigatorKey: appNavigatorKey,
+        scaffoldMessengerKey: appMessengerKey,
         builder: (context, child) => AppStatusGate(child: child ?? const SizedBox.shrink()),
         home: const SplashScreen(),
       );

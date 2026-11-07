@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
+import '../../core/location_service.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/buttons.dart';
@@ -13,6 +14,7 @@ import '../../data/auth_service.dart';
 import '../../data/location_models.dart';
 import '../../data/profile_models.dart';
 import '../legal/legal_screens.dart';
+import '../push/push_service.dart';
 import '../splash/splash_screen.dart';
 import '../../data/repository.dart';
 
@@ -157,7 +159,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Notifications'), actions: [TextButton(onPressed: _markAll, child: const Text('Mark all read'))]),
-        body: FutureBuilder<List<AppNotification>>(
+        body: Column(children: [
+          const _PushCard(),
+          Expanded(
+            child: FutureBuilder<List<AppNotification>>(
           future: _f,
           builder: (c, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
@@ -191,6 +196,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             );
           },
         ),
+          ),
+        ]),
       );
 }
 
@@ -348,6 +355,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     showDialog<void>(context: context, barrierDismissible: false, builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator())));
     try {
       await Services.profile.deleteAccount();
+      await PushService.stop(serverSide: false);
       await AuthService.signOutLocal();
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const SplashScreen()), (r) => false);
@@ -527,6 +535,55 @@ class AboutScreen extends StatelessWidget {
                 onTap: () => showLicensePage(context: context, applicationName: 'CampusStay', applicationVersion: version),
               ),
             ]);
+          },
+        ),
+      );
+}
+
+/// Shows whether this phone gets alerts, and lets you turn them on or test them.
+class _PushCard extends StatelessWidget {
+  const _PushCard();
+
+  Future<void> _run(BuildContext context, Future<void> Function() action, String ok) async {
+    try {
+      await action();
+      if (context.mounted) showMessage(context, ok);
+    } catch (e) {
+      if (context.mounted) showError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<PushState>(
+        valueListenable: PushService.state,
+        builder: (c, st, _) => ValueListenableBuilder<String?>(
+          valueListenable: PushService.problem,
+          builder: (c, problem, _) {
+            final (IconData icon, Color color, String title, String sub) = switch (st) {
+              PushState.on => (Icons.notifications_active, CS.green, 'Alerts are on for this phone', 'You get a notification for new messages, viewing requests and decisions.'),
+              PushState.denied => (Icons.notifications_off_outlined, CS.warn, 'Alerts are blocked', 'Allow notifications for CampusStay in your phone settings.'),
+              PushState.unavailable => (Icons.block, CS.muted, 'Alerts are not available', problem ?? 'This version of the app was built without notifications.'),
+              PushState.off => (Icons.notifications_none, CS.blue, 'Alerts are off', problem ?? 'Turn them on to hear about messages and viewings straight away.'),
+            };
+            return Container(
+              margin: const EdgeInsets.all(CS.s16),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(CS.rMd), border: Border.all(color: color.withValues(alpha: 0.35))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(icon, color: color),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+                ]),
+                Padding(padding: const EdgeInsets.only(top: 4, left: 34), child: Text(sub, style: Theme.of(context).textTheme.bodySmall)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  if (st == PushState.off) FilledButton(onPressed: () => _run(context, PushService.enable, 'Alerts are on.'), child: const Text('Turn on')),
+                  if (st == PushState.denied) FilledButton(onPressed: DeviceLocation.openSettings, child: const Text('Open settings')),
+                  if (st == PushState.on) OutlinedButton(onPressed: () => _run(context, PushService.sendTest, 'Test sent. It should arrive in a few seconds.'), child: const Text('Send me a test')),
+                ]),
+              ]),
+            );
           },
         ),
       );

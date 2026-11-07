@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 
 /// Bump this when the terms or policy change in a way people should accept again.
-const kTermsVersion = '2026-10';
+const kTermsVersion = '2026-11';
 
 // NOTE FOR THE OWNER: these texts describe what the app really does today, in plain words.
 // They are a starting point, not legal advice. Have a Nigerian lawyer review them before launch.
@@ -56,6 +56,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         _Section('What we collect', 'Your email, a password (stored securely by our login provider, never readable by us), and your name. Optional: your phone number. If you are a landlord: your property details, photos, a map pin and, if you choose to upload them, identity and ownership documents. Your messages, saved listings, saved searches, viewing requests and reviews. If you tap "Use my location", your phone\'s location is used for that action.'),
         _Section('How we use it', 'To run the app: show listings, let people message each other, review listings and keep CampusStay safe. We use reports and messages to deal with abuse.'),
         _Section('Who can see what', 'Your email is never shown to other users. Your phone number is shown only if you are a landlord who chose to share it, and only as your setting allows (hidden, after a student messages you, or to signed-in students). A listing\'s exact location and address are shown only to the landlord, our reviewers, and students whose viewing the landlord confirmed; everyone else sees an approximate area. Identity and ownership documents are private: only you and our review team can open them. Reviews are shown without the reviewer\'s name.'),
+        _Section('Notifications', 'If you allow notifications, we store your phone\'s notification address so we can alert you about messages, viewing requests, reviews and listing decisions. Alerts are delivered through Google\'s Firebase Cloud Messaging, and a short preview of a message can appear on your lock screen. Turn notifications off any time in your phone settings.'),
         _Section('What we do not do', 'We do not sell your personal information. We do not show targeted ads based on sensitive information.'),
         _Section('Keeping it safe', 'Data is stored with our hosting provider, protected by access rules so people can only see what they are allowed to. No system is perfect, so keep your password private.'),
         _Section('Your choices', 'You can edit your name and phone number, change who sees your phone number, block people, and delete saved searches and listings. To ask us to delete your account or data, contact support from Help & Support in the app.'),

@@ -6,6 +6,7 @@ import '../../core/widgets/logo.dart';
 import '../../data/auth_service.dart';
 import '../../data/profile_models.dart';
 import '../../data/repository.dart';
+import '../push/push_service.dart';
 import '../splash/splash_screen.dart';
 import 'profile_settings_screens.dart';
 
@@ -40,6 +41,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
     if (ok != true) return;
     try {
+      await PushService.stop(); // while still signed in, so this phone stops getting your alerts
       await AuthService.signOut();
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const SplashScreen()), (r) => false);

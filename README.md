@@ -48,6 +48,8 @@ Publishing a release: `gh workflow run "Build Android APK" -f publish=true -f no
 
 Delete account: Privacy & Security, then Delete my account (type DELETE). The app first removes the person's listing photos and ID documents from storage, then calls `cs_delete_my_account()`, which removes the login and, by cascade, everything they own. Admins and suspended accounts cannot use it. The login system is shared with other apps in the same Supabase project, so a deleted account loses its login in all of them. Run `0013_delete_account.sql`. A pre-launch clean-up script that clears all listings and test data while keeping accounts is in `supabase/tools/wipe_campusstay_data.sql` (never run automatically).
 
+Push notifications: Firebase Cloud Messaging. Database triggers write a row in `cs_notifications` for new messages, viewing requests and decisions, reviews and listing decisions; a trigger on that table calls the `cs-send-push` edge function (address and secret in `cs_push_config`), which sends it to each phone in `cs_device_tokens`. Setup: create a Firebase project and Android app `com.campusstay.campusstay`; store its `google-services.json` as the GitHub secret `GOOGLE_SERVICES_JSON` (base64); put the Firebase service account JSON in the Supabase function secret `FCM_SERVICE_ACCOUNT` and a long random `PUSH_WEBHOOK_SECRET`; deploy `cs-send-push` with JWT verification off; then set `cs_push_config.url` and `.secret`. Run `0014_push_notifications.sql`. Profile > Notifications has a "Send me a test" button.
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page

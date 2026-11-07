@@ -40,4 +40,5 @@ void main() {
   test('terms have a version to record at sign-up', () {
     expect(kTermsVersion.isNotEmpty, true);
   });
+
 }

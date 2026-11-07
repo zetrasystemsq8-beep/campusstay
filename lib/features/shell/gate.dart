@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/widgets/error_views.dart';
 import '../../data/auth_service.dart';
 import '../admin/admin_home.dart';
+import '../push/push_service.dart';
 import '../landlord/landlord_home.dart';
 import 'student_shell.dart';
 
@@ -14,6 +17,12 @@ class Gate extends StatefulWidget {
 
 class _GateState extends State<Gate> {
   late Future<String> _role = AuthService.role();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(PushService.start()); // never throws: it records its own problems
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<String>(

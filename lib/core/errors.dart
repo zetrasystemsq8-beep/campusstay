@@ -26,6 +26,8 @@ enum AppErrorKind {
   fileTooLarge,
   codeInvalid,
   voiceUnavailable,
+  pushDenied,
+  pushUnavailable,
   locationOff,
   locationDenied,
   locationDeniedForever,
@@ -165,6 +167,10 @@ ErrorInfo describe(Object error) {
       return const ErrorInfo("That code didn't work", 'It may have expired or been typed wrong. Ask for a new code and try again.');
     case AppErrorKind.voiceUnavailable:
       return ErrorInfo("Voice typing isn't available", e.detail ?? "This phone can't listen right now. Use the microphone on your keyboard instead, or type it.");
+    case AppErrorKind.pushDenied:
+      return const ErrorInfo('Notifications are blocked', 'Allow notifications for CampusStay in your phone settings, then try again.');
+    case AppErrorKind.pushUnavailable:
+      return ErrorInfo("Notifications aren't available", e.detail ?? 'This version of the app was built without notifications.');
     case AppErrorKind.locationOff:
       return const ErrorInfo('Location is switched off', 'Turn on location (GPS) in your phone settings, then try again.');
     case AppErrorKind.locationDenied:
