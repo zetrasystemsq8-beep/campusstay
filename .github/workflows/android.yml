@@ -69,6 +69,8 @@ jobs:
           else
             echo "::warning::No GOOGLE_SERVICES_JSON secret. Push notifications will not work in this build."
           fi
+      - name: Turn off the Android lint check that crashes with Firebase
+        run: python3 tool/patch_android_lint.py android
       - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
