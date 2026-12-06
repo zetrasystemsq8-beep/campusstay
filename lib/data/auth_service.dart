@@ -19,7 +19,14 @@ class AuthService {
     if (AppConfig.devMode) return _demoRole;
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid == null) return 'student';
-    final row = await Net.run(() => Supabase.instance.client.from('cs_profiles').select('role').eq('id', uid).single());
+    final c = Supabase.instance.client;
+    var row = await Net.run(() => c.from('cs_profiles').select('role').eq('id', uid).maybeSingle());
+    if (row == null) {
+      // A login that came from another app: give it a CampusStay profile (as a student) the first time.
+      await Net.run(() => c.rpc('cs_ensure_profile'));
+      row = await Net.run(() => c.from('cs_profiles').select('role').eq('id', uid).maybeSingle());
+      if (row == null) throw const AppException(AppErrorKind.notFound);
+    }
     return row['role'] as String;
   }
 
@@ -32,7 +39,7 @@ class AuthService {
     final res = await Net.run(() => Supabase.instance.client.auth.signUp(
           email: email,
           password: password,
-          data: {'role': role, 'full_name': name, 'terms_version': kTermsVersion},
+          data: {'app': 'campusstay', 'role': role, 'full_name': name, 'terms_version': kTermsVersion},
         ));
     return res.session != null; // false => email confirmation required
   }

@@ -19,7 +19,8 @@ void main() {
     const p = ProfileData(id: '1', email: 'amy@example.com', role: 'landlord', fullName: 'Ada Obi');
     expect(p.initials, 'AO');
     expect(p.roleLabel, 'Landlord');
-    const q = ProfileData(id: '2', email: 'zed@example.com', role: 'admin');
+    const q = ProfileData(id: '2', email: 'zed@example.com', role: 'admin', accountCode: 'CS-001000');
+    expect(q.accountCode, 'CS-001000');
     expect(q.initials, 'Z');
     expect(q.name, '');
     expect(q.roleLabel, 'Administrator');

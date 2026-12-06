@@ -140,6 +140,13 @@ class _AppControlScreenState extends State<AppControlScreen> {
 
   Future<DateTime?> _pickDate(DateTime? initial) => showDatePicker(context: context, initialDate: initial ?? DateTime.now().add(const Duration(days: 7)), firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 365)));
 
+  static const _templates = [
+    ('Maintenance', 'info', false, 'Short break', 'CampusStay will be unavailable for a short time tonight while we improve it. Thank you for your patience.'),
+    ('App paused', 'critical', true, 'CampusStay is paused', 'We are fixing a problem. Please try again in a little while.'),
+    ('Scam alert', 'critical', false, 'Scam alert', 'CampusStay never asks you to pay to view a place. Never send money before you have seen the property and met the landlord.'),
+    ('New feature', 'info', false, 'New in CampusStay', 'We added new features. Update the app to try them.'),
+  ];
+
   Widget _h(String t, [String? sub]) => Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -196,6 +203,19 @@ class _AppControlScreenState extends State<AppControlScreen> {
               TextField(controller: _notes, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: "What's new (optional)")),
               PrimaryButton(label: 'Save update settings', loading: _busy, onPressed: _saveUpdates),
               _h('Message to everyone', 'Shown when people open the app.'),
+              Wrap(spacing: 8, children: [
+                for (final t in _templates)
+                  ActionChip(
+                    label: Text(t.$1),
+                    onPressed: () => setState(() {
+                      _level = t.$2;
+                      _blocking = t.$3;
+                      _title.text = t.$4;
+                      _body.text = t.$5;
+                    }),
+                  ),
+              ]),
+              const SizedBox(height: 8),
               TextField(controller: _title, maxLength: 100, decoration: const InputDecoration(labelText: 'Title (optional)')),
               TextField(controller: _body, maxLines: 4, maxLength: 1000, decoration: const InputDecoration(labelText: 'Message')),
               const SizedBox(height: 8),

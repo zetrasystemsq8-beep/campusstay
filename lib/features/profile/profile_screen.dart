@@ -79,6 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _InfoRow(icon: Icons.mail, label: 'Email Address', value: p.email, accent: accent),
                   _InfoRow(icon: Icons.phone, label: 'Phone Number', value: p.phone ?? 'Add your phone number', muted: p.phone == null, accent: accent, onTap: () => _edit(p)),
                   _InfoRow(icon: Icons.badge, label: 'Account Role', value: p.roleLabel, accent: accent),
+                  if (p.accountCode != null) _InfoRow(icon: Icons.tag, label: 'Account ID', value: p.accountCode, accent: accent),
                   _InfoRow(icon: Icons.shield, label: 'Account Status', chip: _StatusChip(active: !p.suspended), accent: accent),
                 ]),
                 const _SectionTitle('Settings'),

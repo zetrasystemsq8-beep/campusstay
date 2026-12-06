@@ -61,7 +61,7 @@ class SupabaseProfileRepository implements ProfileRepository {
   @override
   Future<ProfileData> load() async {
     final u = _user;
-    final r = await _c.from('cs_profiles').select('full_name,phone,phone_visibility,role,is_suspended').eq('id', u.id).single();
+    final r = await _c.from('cs_profiles').select('full_name,phone,phone_visibility,role,is_suspended,account_code').eq('id', u.id).single();
     return ProfileData(
       id: u.id,
       email: u.email ?? '',
@@ -69,6 +69,7 @@ class SupabaseProfileRepository implements ProfileRepository {
       fullName: r['full_name'] as String?,
       phone: r['phone'] as String?,
       phoneVisibility: (r['phone_visibility'] ?? 'hidden') as String,
+      accountCode: r['account_code'] as String?,
       suspended: r['is_suspended'] as bool? ?? false,
     );
   }

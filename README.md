@@ -50,6 +50,8 @@ Delete account: Privacy & Security, then Delete my account (type DELETE). The ap
 
 Push notifications: Firebase Cloud Messaging. Database triggers write a row in `cs_notifications` for new messages, viewing requests and decisions, reviews and listing decisions; a trigger on that table calls the `cs-send-push` edge function (address and secret in `cs_push_config`), which sends it to each phone in `cs_device_tokens`. Setup: create a Firebase project and Android app `com.campusstay.campusstay`; store its `google-services.json` as the GitHub secret `GOOGLE_SERVICES_JSON` (base64); put the Firebase service account JSON in the Supabase function secret `FCM_SERVICE_ACCOUNT` and a long random `PUSH_WEBHOOK_SECRET`; deploy `cs-send-push` with JWT verification off; then set `cs_push_config.url` and `.secret`. Run `0014_push_notifications.sql`. Profile > Notifications has a "Send me a test" button.
 
+CS accounts: every CampusStay profile has a visible code (CS-001234) and a CampusStay profile is made only for sign-ups that come from this app (or for a login from another app the first time it opens CampusStay). `supabase/tools/list_campusstay_accounts.sql` shows who is who; `clear_campusstay_accounts.sql` clears them safely (it keeps admins and listed emails, and by default keeps the logins so other apps are untouched); `emergency_kit.sql` holds paste-ready blocks to pause the app, show a message, force or schedule an update. Run `0015_cs_accounts.sql`.
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page
