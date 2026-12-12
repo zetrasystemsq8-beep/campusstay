@@ -60,6 +60,8 @@ class _SplashScreenState extends State<SplashScreen> {
                       .push(MaterialPageRoute(builder: (_) => const AuthScreen(role: 'student', startInSignUp: false))),
                   child: const Text('I already have an account', style: TextStyle(color: Colors.white, fontSize: 15)),
                 ),
+                const SizedBox(height: 16),
+                Text('Powered by Zetra Company', style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12, letterSpacing: 0.4)),
               ]),
             ),
           ),

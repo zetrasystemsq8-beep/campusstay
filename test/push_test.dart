@@ -4,6 +4,14 @@ import 'package:campusstay/features/push/push_router.dart';
 import 'package:campusstay/features/push/push_service.dart';
 
 void main() {
+  test('a notification payload survives being turned into text and back', () {
+    final data = {'type': 'message', 'conversation_id': 'abc', 'title': 'Room near EKSU'};
+    expect(decodePushPayload(encodePushPayload(data)), data);
+    expect(decodePushPayload(null), isEmpty);
+    expect(decodePushPayload('not json'), isEmpty);
+    expect(decodePushPayload('[1,2]'), isEmpty);
+  });
+
   test('each notification type opens the right kind of screen', () {
     expect(pushTargetOf({'type': 'message'}), PushTarget.message);
     expect(pushTargetOf({'type': 'viewing_request'}), PushTarget.viewingRequest);

@@ -41,6 +41,8 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET"/>#&\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>#' $M
           sed -i 's#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>#&\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>#' $M
           sed -i 's#<uses-permission android:name="android.permission.RECORD_AUDIO"/>#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>#' $M
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="cs_alerts"/>\n    </application>#' $M
+          grep -q "cs_alerts" $M || (echo "Notification channel was not added" && exit 1)
           grep -q "POST_NOTIFICATIONS" $M || (echo "Notification permission was not added" && exit 1)
           if grep -q "<queries>" $M; then
             sed -i 's#<queries>#&\n        <intent><action android:name="android.speech.RecognitionService"/></intent>#' $M
@@ -69,6 +71,8 @@ jobs:
           else
             echo "::warning::No GOOGLE_SERVICES_JSON secret. Push notifications will not work in this build."
           fi
+      - name: Turn on Java desugaring (needed by the notification library)
+        run: python3 tool/patch_android_desugar.py android
       - name: Turn off the Android lint check that crashes with Firebase
         run: python3 tool/patch_android_lint.py android
       - name: Set up release signing

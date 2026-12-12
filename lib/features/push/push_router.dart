@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import '../../core/app_keys.dart';
 import '../../data/models.dart';
@@ -6,6 +8,19 @@ import '../messages/messages_screen.dart';
 import '../profile/profile_settings_screens.dart';
 import '../property/property_detail_screen.dart';
 import '../property/reviews_widgets.dart';
+
+/// A notification's details travel as text, so a tap can be turned back into "open this screen".
+String encodePushPayload(Map<String, dynamic> data) => jsonEncode(data);
+
+Map<String, dynamic> decodePushPayload(String? text) {
+  if (text == null || text.isEmpty) return {};
+  try {
+    final v = jsonDecode(text);
+    return v is Map ? Map<String, dynamic>.from(v) : {};
+  } catch (_) {
+    return {}; // an unreadable payload just opens the notifications list
+  }
+}
 
 enum PushTarget { message, viewingRequest, viewingUpdate, listing, review, other }
 

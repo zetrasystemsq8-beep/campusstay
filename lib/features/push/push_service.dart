@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_keys.dart';
 import '../../core/config.dart';
@@ -20,6 +21,27 @@ class PushService {
   static bool _started = false;
   static String? _token;
   static final List<StreamSubscription<dynamic>> _subs = [];
+  static final FlutterLocalNotificationsPlugin _local = FlutterLocalNotificationsPlugin();
+  static bool _localReady = false;
+
+  /// The same channel id is set in the Android manifest, so messages that arrive while the app is
+  /// closed also use this loud channel and pop up on screen.
+  static const _channel = AndroidNotificationChannel('cs_alerts', 'CampusStay alerts',
+      description: 'Messages, viewing requests and decisions', importance: Importance.high);
+
+  static Future<void> _initLocal() async {
+    if (_localReady) return;
+    try {
+      await _local.initialize(
+        const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
+        onDidReceiveNotificationResponse: (r) => openFromPush(decodePushPayload(r.payload)),
+      );
+      await _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(_channel);
+      _localReady = true;
+    } catch (e) {
+      debugPrint('push: could not set up the alert channel: $e'); // alerts still arrive, just less loudly
+    }
+  }
 
   /// Call after sign-in. Safe to call again.
   static Future<void> start() async {
@@ -33,6 +55,7 @@ class PushService {
       debugPrint('push: Firebase is not available: $e');
       return;
     }
+    await _initLocal();
     final fm = FirebaseMessaging.instance;
     try {
       var s = await fm.getNotificationSettings();
@@ -118,10 +141,34 @@ class PushService {
     problem.value = null;
   }
 
-  static void _showInApp(RemoteMessage m) {
+  /// While the app is open Android shows nothing by itself, so show a real phone notification.
+  static Future<void> _showInApp(RemoteMessage m) async {
     final n = m.notification;
+    if (n == null) return;
+    if (_localReady) {
+      try {
+        await _local.show(
+          (m.messageId ?? '${DateTime.now().microsecondsSinceEpoch}').hashCode & 0x7fffffff,
+          n.title,
+          n.body,
+          NotificationDetails(
+            android: AndroidNotificationDetails(_channel.id, _channel.name,
+                channelDescription: _channel.description, importance: Importance.high, priority: Priority.high),
+          ),
+          payload: encodePushPayload(m.data),
+        );
+        return;
+      } catch (e) {
+        debugPrint('push: could not show a phone notification, using the in-app banner: $e');
+      }
+    }
+    _showBanner(m, n);
+  }
+
+  /// The fallback: a banner inside the app.
+  static void _showBanner(RemoteMessage m, RemoteNotification n) {
     final messenger = appMessengerKey.currentState;
-    if (n == null || messenger == null) return;
+    if (messenger == null) return;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(

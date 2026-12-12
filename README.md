@@ -52,6 +52,8 @@ Push notifications: Firebase Cloud Messaging. Database triggers write a row in `
 
 CS accounts: every CampusStay profile has a visible code (CS-001234) and a CampusStay profile is made only for sign-ups that come from this app (or for a login from another app the first time it opens CampusStay). `supabase/tools/list_campusstay_accounts.sql` shows who is who; `clear_campusstay_accounts.sql` clears them safely (it keeps admins and listed emails, and by default keeps the logins so other apps are untouched); `emergency_kit.sql` holds paste-ready blocks to pause the app, show a message, force or schedule an update. Run `0015_cs_accounts.sql`.
 
+Alert pop-ups: notifications use a loud channel (`cs_alerts`, created by the app and named in the Android manifest by CI) so they pop up like a chat app, and a real phone notification is shown even while the app is open. The notification library needs Java desugaring, which CI turns on with `tool/patch_android_desugar.py`.
+
 All CampusStay database objects, buckets and functions are prefixed `cs_` / `cs-` so they can share a Supabase project with other apps. Run `supabase/all_in_one.sql` once (or the four migrations in order).
 
 ## Public landlord page
