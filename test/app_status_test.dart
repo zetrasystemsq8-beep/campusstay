@@ -1,7 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:campusstay/data/app_status.dart';
+import 'package:campusstay/features/status/app_installer.dart';
 
 void main() {
+  test('only a direct .apk link is downloaded inside the app; pages open normally', () {
+    expect(AppInstaller.isApkLink('https://github.com/x/y/releases/latest/download/campusstay-arm64.apk'), true);
+    expect(AppInstaller.isApkLink('https://example.com/app.APK?x=1'), true);
+    expect(AppInstaller.isApkLink('https://play.google.com/store/apps/details?id=com.campusstay.campusstay'), false);
+    expect(AppInstaller.isApkLink('not a link'), false);
+  });
+
   test('the update link picks the right file for the phone', () {
     final url = resolveUpdateUrl(kGithubReleaseLink);
     expect(url.contains('{abi}'), false);

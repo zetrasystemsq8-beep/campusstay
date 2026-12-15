@@ -43,6 +43,8 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.RECORD_AUDIO"/>#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>#' $M
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="cs_alerts"/>\n    </application>#' $M
           grep -q "cs_alerts" $M || (echo "Notification channel was not added" && exit 1)
+          sed -i 's#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>#&\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>#' $M
+          grep -q "REQUEST_INSTALL_PACKAGES" $M || (echo "Install permission was not added" && exit 1)
           grep -q "POST_NOTIFICATIONS" $M || (echo "Notification permission was not added" && exit 1)
           if grep -q "<queries>" $M; then
             sed -i 's#<queries>#&\n        <intent><action android:name="android.speech.RecognitionService"/></intent>#' $M

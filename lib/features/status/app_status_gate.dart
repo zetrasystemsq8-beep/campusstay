@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/logo.dart';
 import '../../data/app_status.dart';
+import 'app_installer.dart';
 
 /// Sits over the whole app. Before anyone gets in, it asks Supabase whether this build must update,
 /// may update, or whether there is an announcement (or an emergency pause). It asks again when the app
@@ -27,6 +28,8 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
   bool _hideMsgThisSession = false;
   DateTime? _laterUntil;
   String? _linkError;
+  bool _downloading = false;
+  double? _progress;
 
   @override
   void initState() {
@@ -78,12 +81,39 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
     }
   }
 
+  /// Downloads inside the app, then Android's installer opens by itself. Links that are not a direct
+  /// file (a Play Store page, say) open normally. If the in-app download fails, "Open in browser" is offered.
   Future<void> _openUpdate() async {
-    final url = _s.updateUrl;
-    if (url == null || url.isEmpty) return;
+    final raw = _s.updateUrl;
+    if (raw == null || raw.isEmpty || _downloading) return;
+    final url = resolveUpdateUrl(raw);
     setState(() => _linkError = null);
+    if (!AppInstaller.canInstallInApp(url)) return _openInBrowser();
+    setState(() {
+      _downloading = true;
+      _progress = 0;
+    });
     try {
-      final ok = await launchUrl(Uri.parse(resolveUpdateUrl(url)), mode: LaunchMode.externalApplication);
+      await AppInstaller.downloadAndInstall(url, onProgress: (p) {
+        if (mounted) setState(() => _progress = p);
+      });
+    } catch (e) {
+      if (mounted) setState(() => _linkError = describe(e).message);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+          _progress = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _openInBrowser() async {
+    final raw = _s.updateUrl;
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final ok = await launchUrl(Uri.parse(resolveUpdateUrl(raw)), mode: LaunchMode.externalApplication);
       if (!ok && mounted) setState(() => _linkError = 'No app on this phone could open the update link.');
     } catch (e) {
       if (mounted) setState(() => _linkError = describe(e).message);
@@ -103,6 +133,9 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
         body: 'This version is too old to keep working.${(_s.updateNotes ?? '').isEmpty ? '' : '\n\n${_s.updateNotes}'}',
         primaryLabel: (_s.updateUrl ?? '').isEmpty ? null : 'Update now',
         onPrimary: _openUpdate,
+        downloading: _downloading,
+        progress: _progress,
+        onBrowser: _linkError != null ? _openInBrowser : null,
         note: (_s.updateUrl ?? '').isEmpty ? 'Ask the CampusStay team for the new version.' : null,
         error: _linkError,
         onRetry: _check,
@@ -141,6 +174,9 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
             child: _UpdateCard(
               status: _s,
               error: _linkError,
+              downloading: _downloading,
+              progress: _progress,
+              onBrowser: _linkError != null ? _openInBrowser : null,
               onUpdate: _openUpdate,
               onLater: () {
                 AppStatusService.postponeUpdate(const Duration(hours: 24));
@@ -176,8 +212,10 @@ class _BlockScreen extends StatelessWidget {
   final String? primaryLabel, note, error;
   final VoidCallback? onPrimary;
   final VoidCallback onRetry;
-  final bool checking;
-  const _BlockScreen({required this.icon, required this.title, required this.body, this.primaryLabel, this.onPrimary, this.note, this.error, required this.onRetry, required this.checking});
+  final bool checking, downloading;
+  final double? progress;
+  final VoidCallback? onBrowser;
+  const _BlockScreen({required this.icon, required this.title, required this.body, this.primaryLabel, this.onPrimary, this.note, this.error, required this.onRetry, required this.checking, this.downloading = false, this.progress, this.onBrowser});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -196,7 +234,13 @@ class _BlockScreen extends StatelessWidget {
               if (note != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(note!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70))),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFB4B4)))),
               const SizedBox(height: 24),
-              if (primaryLabel != null) FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: CS.blue), onPressed: onPrimary, child: Text(primaryLabel!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              if (downloading) ...[
+                LinearProgressIndicator(value: progress, minHeight: 8, color: CS.blue, backgroundColor: Colors.white24),
+                const SizedBox(height: 8),
+                Text(progress == null ? 'Downloading…' : (progress! >= 1 ? 'Opening the installer…' : 'Downloading ${(progress! * 100).round()}%'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+              ] else if (primaryLabel != null)
+                FilledButton(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), backgroundColor: CS.blue), onPressed: onPrimary, child: Text(primaryLabel!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+              if (onBrowser != null && !downloading) TextButton(onPressed: onBrowser, child: const Text('Open in browser instead', style: TextStyle(color: Colors.white))),
               const SizedBox(height: 8),
               TextButton(onPressed: checking ? null : onRetry, child: Text(checking ? 'Checking…' : 'Check again', style: const TextStyle(color: Colors.white))),
             ]),
@@ -245,8 +289,11 @@ class _MessageCard extends StatelessWidget {
 class _UpdateCard extends StatelessWidget {
   final AppStatus status;
   final String? error;
+  final bool downloading;
+  final double? progress;
+  final VoidCallback? onBrowser;
   final VoidCallback onUpdate, onLater;
-  const _UpdateCard({required this.status, required this.error, required this.onUpdate, required this.onLater});
+  const _UpdateCard({required this.status, required this.error, required this.onUpdate, required this.onLater, this.downloading = false, this.progress, this.onBrowser});
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -269,11 +316,17 @@ class _UpdateCard extends StatelessWidget {
               ),
               if (error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(error!, style: const TextStyle(color: CS.danger, fontSize: 13))),
               const SizedBox(height: 10),
+              if (downloading) ...[
+                LinearProgressIndicator(value: progress, minHeight: 8),
+                const SizedBox(height: 6),
+                Text(progress == null ? 'Downloading…' : (progress! >= 1 ? 'Opening the installer…' : 'Downloading ${(progress! * 100).round()}%'), style: const TextStyle(color: CS.muted, fontSize: 13)),
+              ] else
               Row(children: [
                 if ((status.updateUrl ?? '').isNotEmpty) Expanded(child: FilledButton(onPressed: onUpdate, child: const Text('Update'))),
                 if ((status.updateUrl ?? '').isNotEmpty) const SizedBox(width: 10),
                 Expanded(child: OutlinedButton(onPressed: onLater, child: const Text('Later'))),
               ]),
+              if (onBrowser != null && !downloading) TextButton(onPressed: onBrowser, child: const Text('Open in browser instead')),
             ]),
           ),
         ),
