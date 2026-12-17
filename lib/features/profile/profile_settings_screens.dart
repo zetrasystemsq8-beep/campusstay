@@ -6,6 +6,7 @@ import '../../core/errors.dart';
 import '../../core/location_service.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/version.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/error_views.dart';
 import '../../core/widgets/logo.dart';
@@ -135,6 +136,17 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   late Future<List<AppNotification>> _f = Services.profile.notifications();
+  bool _isAdmin = false; // the test button and test alerts are diagnostic tools, so only admins see them
+
+  @override
+  void initState() {
+    super.initState();
+    AuthService.role().then((r) {
+      if (mounted) setState(() => _isAdmin = r == 'admin');
+    }).catchError((Object e) {
+      debugPrint('role check for the notifications screen failed: ${classify(e)}');
+    });
+  }
   void _reload() => setState(() => _f = Services.profile.notifications());
 
   Future<void> _markAll() async {
@@ -160,14 +172,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Notifications'), actions: [TextButton(onPressed: _markAll, child: const Text('Mark all read'))]),
         body: Column(children: [
-          const _PushCard(),
+          _PushCard(showTest: _isAdmin),
           Expanded(
             child: FutureBuilder<List<AppNotification>>(
           future: _f,
           builder: (c, s) {
             if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (s.hasError) return ErrorView(error: s.error!, onRetry: _reload);
-            if (s.data!.isEmpty) {
+            final items = s.data!.where((n) => _isAdmin || n.kind != 'test').toList();
+            if (items.isEmpty) {
               return const EmptyState(icon: Icons.notifications_none, title: 'Nothing new', message: 'Alerts about enquiries and your listings will show up here.');
             }
             return RefreshIndicator(
@@ -176,10 +189,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 await _f;
               },
               child: ListView.separated(
-                itemCount: s.data!.length,
+                itemCount: items.length,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (c, i) {
-                  final n = s.data![i];
+                  final n = items[i];
                   return ListTile(
                     onTap: () => _tap(n),
                     leading: CircleAvatar(
@@ -505,7 +518,7 @@ class AboutScreen extends StatelessWidget {
         body: FutureBuilder<PackageInfo>(
           future: PackageInfo.fromPlatform(),
           builder: (c, s) {
-            final version = s.hasData ? '${s.data!.version} (${s.data!.buildNumber})' : '';
+            final version = s.hasData ? appVersionLabel(s.data!.version, s.data!.buildNumber) : '';
             return ListView(padding: const EdgeInsets.all(CS.s24), children: [
               const Center(child: LogoLockup(size: 64)),
               const SizedBox(height: 20),
@@ -534,6 +547,8 @@ class AboutScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showLicensePage(context: context, applicationName: 'CampusStay', applicationVersion: version),
               ),
+              const SizedBox(height: 28),
+              Center(child: Text('Powered by Zetra Company', style: Theme.of(context).textTheme.bodySmall)),
             ]);
           },
         ),
@@ -542,7 +557,8 @@ class AboutScreen extends StatelessWidget {
 
 /// Shows whether this phone gets alerts, and lets you turn them on or test them.
 class _PushCard extends StatelessWidget {
-  const _PushCard();
+  final bool showTest;
+  const _PushCard({this.showTest = false});
 
   Future<void> _run(BuildContext context, Future<void> Function() action, String ok) async {
     try {
@@ -580,7 +596,7 @@ class _PushCard extends StatelessWidget {
                 Row(children: [
                   if (st == PushState.off) FilledButton(onPressed: () => _run(context, PushService.enable, 'Alerts are on.'), child: const Text('Turn on')),
                   if (st == PushState.denied) FilledButton(onPressed: DeviceLocation.openSettings, child: const Text('Open settings')),
-                  if (st == PushState.on) OutlinedButton(onPressed: () => _run(context, PushService.sendTest, 'Test sent. It should arrive in a few seconds.'), child: const Text('Send me a test')),
+                  if (st == PushState.on && showTest) OutlinedButton(onPressed: () => _run(context, PushService.sendTest, 'Test sent. It should arrive in a few seconds.'), child: const Text('Send me a test')),
                 ]),
               ]),
             );

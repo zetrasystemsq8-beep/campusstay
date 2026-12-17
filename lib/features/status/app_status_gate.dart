@@ -23,6 +23,7 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
   AppStatus _s = const AppStatus();
   bool _first = !AppConfig.devMode; // the first check has not finished yet
   bool _checking = false;
+  final DateTime _startedAt = DateTime.now();
   DateTime? _last;
   int _dismissedMsg = -1;
   bool _hideMsgThisSession = false;
@@ -71,6 +72,11 @@ class _AppStatusGateState extends State<AppStatusGate> with WidgetsBindingObserv
       final known = await AppStatusService.offlineVerdict();
       if (mounted && known != null) setState(() => _s = known);
     } finally {
+      if (_first) {
+        // Keep the launch screen up for about a second so people can see it, even when the check is instant.
+        final left = 1200 - DateTime.now().difference(_startedAt).inMilliseconds;
+        if (left > 0) await Future<void>.delayed(Duration(milliseconds: left));
+      }
       if (mounted) {
         setState(() {
           _checking = false;
@@ -195,13 +201,19 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) => Positioned.fill(
         child: Material(
           color: CS.navyDeep,
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const LogoMark(size: 72, onDark: true),
-            const SizedBox(height: 20),
-            const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-            const SizedBox(height: 14),
-            Text('Getting ready…', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
-          ]),
+          child: SafeArea(
+            child: Column(children: [
+              const Spacer(),
+              const LogoMark(size: 72, onDark: true),
+              const SizedBox(height: 20),
+              const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+              const SizedBox(height: 14),
+              Text('Getting ready…', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14)),
+              const Spacer(),
+              Text('Powered by Zetra Company', style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 12, letterSpacing: 0.4)),
+              const SizedBox(height: 20),
+            ]),
+          ),
         ),
       );
 }

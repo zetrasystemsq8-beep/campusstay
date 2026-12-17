@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/version.dart';
 import '../../core/widgets/error_views.dart';
 import '../../core/widgets/logo.dart';
 import '../../data/auth_service.dart';
@@ -107,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const Text('CampusStay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         FutureBuilder<PackageInfo>(
                           future: _pkg,
-                          builder: (c, s) => Text(s.hasData ? 'Version ${s.data!.version} (${s.data!.buildNumber})' : 'Version', style: Theme.of(context).textTheme.bodyMedium),
+                          builder: (c, s) => Text(s.hasData ? 'Version ${appVersionLabel(s.data!.version, s.data!.buildNumber)}' : 'Version', style: Theme.of(context).textTheme.bodyMedium),
                         ),
                         const SizedBox(height: 4),
                         Text('Find student accommodation and talk directly to landlords. Find Your Space. Live Your Dreams.', style: Theme.of(context).textTheme.bodySmall),
